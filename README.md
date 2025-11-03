@@ -32,19 +32,25 @@ The model learns to predict the next-step traffic intensity at the **center cell
 ## Problem Formulation
 
 Given a sequence of past spatial observations
+
 $$
-M = \{M_1, M_2, \dots, M_T\}, \quad M_t \in \mathbb{R}^{H \times W},
+M = \{M_1, M_2, \dots, M_T\}, \quad M_t \in \mathbb{R}^{H \times W}
 $$
-the task is to predict the next-step traffic volume $ M_{T+1} $.
+
+the task is to predict the next-step traffic volume $M_{T+1}$.
 
 For each spatial coordinate $(i, j)$, we extract a spatiotemporal patch
+
 $$
-X_t^{(i,j)} \in \mathbb{R}^{T \times K \times K},
+X_t^{(i,j)} \in \mathbb{R}^{T \times K \times K}
 $$
+
 and predict the next value at the center cell:
+
 $$
-\hat{y}_{t+1}^{(i,j)} = f_\theta(X_t^{(i,j)}),
+\hat{y}_{t+1}^{(i,j)} = f_\theta(X_t^{(i,j)})
 $$
+
 where $f_\theta$ denotes the HiSTM model.
 
 ---
@@ -58,13 +64,16 @@ Each encoder layer performs:
 
 ### 2. Temporal Attention
 The encoded temporal features at the **center spatial cell** are combined using attention weights:
+
 $$
 \alpha_t = \frac{\exp(e_t)}{\sum_{j=1}^T \exp(e_j)}, \quad e_t = \text{Linear}_{att}(h_t)
 $$
-producing a weighted context vector $ c = \sum_t \alpha_t h_t $.
+
+producing a weighted context vector $c = \sum_t \alpha_t h_t$.
 
 ### 3. Prediction Head
 A two-layer MLP maps the aggregated context vector to the final scalar prediction:
+
 $$
 \hat{y} = \text{MLP}(c)
 $$
