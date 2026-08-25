@@ -1,8 +1,0 @@
-README.md
-pyproject.toml
-setup.cfg
-histm/histm.egg-info/PKG-INFO
-histm/histm.egg-info/SOURCES.txt
-histm/histm.egg-info/dependency_links.txt
-histm/histm.egg-info/requires.txt
-histm/histm.egg-info/top_level.txt

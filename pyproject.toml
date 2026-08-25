@@ -14,8 +14,16 @@ license = { text = "MIT" }
 requires-python = ">=3.8"
 dependencies = [
     "torch>=2.0",
-    "mamba-ssm",
+]
+
+# mamba-ssm builds CUDA kernels from source and has no Windows wheels, so it is
+# opt-in. Without it, histm falls back to a pure-PyTorch Mamba implementation.
+[project.optional-dependencies]
+cuda = [
+    "causal-conv1d>=1.4.0",
+    "mamba-ssm>=2.2.0",
 ]
 
 [tool.setuptools.packages.find]
-where = ["histm"]
+where = ["."]
+include = ["histm*"]

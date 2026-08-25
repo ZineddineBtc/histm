@@ -1,0 +1,33 @@
+# Pick one:
+#   docker compose up histm        works everywhere, no GPU required
+#   docker compose up histm-gpu    requires an NVIDIA GPU and the container toolkit
+#
+# Jupyter is published on 127.0.0.1 only, since the server runs without a token.
+
+services:
+  histm:
+    build:
+      context: .
+      target: cpu
+    image: histm:cpu
+    ports:
+      - "127.0.0.1:8888:8888"
+    volumes:
+      - .:/workspace
+
+  histm-gpu:
+    build:
+      context: .
+      target: cuda
+    image: histm:cuda
+    ports:
+      - "127.0.0.1:8888:8888"
+    volumes:
+      - .:/workspace
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

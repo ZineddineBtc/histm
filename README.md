@@ -82,24 +82,76 @@ $$
 
 ## Installation
 
-### 1. Clone and install locally
+### Option A — Docker (recommended, no dependencies to install)
+
+`mamba-ssm` compiles CUDA kernels during installation and publishes no Windows
+wheels, so installing it natively on Windows generally fails. The prebuilt images
+below contain everything already compiled. You only need
+[Docker](https://docs.docker.com/get-started/get-docker/) — on Windows, Docker
+Desktop with the WSL2 backend.
+
+**With an NVIDIA GPU** (fused `mamba-ssm` CUDA kernels, full speed):
+
+```bash
+docker run --rm -it --gpus all -p 127.0.0.1:8888:8888 ghcr.io/zineddinebtc/histm:cuda
+```
+
+**Without a GPU** (any Windows, macOS or Linux machine):
+
+```bash
+docker run --rm -it -p 127.0.0.1:8888:8888 ghcr.io/zineddinebtc/histm:cpu
+```
+
+Then open <http://127.0.0.1:8888> for JupyterLab. To work on your own files,
+mount a directory with `-v "$PWD:/workspace"` (on Windows PowerShell,
+`-v "${PWD}:/workspace"`). To run a script instead of Jupyter, append it to the
+command:
+
+```bash
+docker run --rm --gpus all ghcr.io/zineddinebtc/histm:cuda python docker/smoke_test.py
+```
+
+`docker/smoke_test.py` reports which Mamba backend is active and verifies a
+forward pass. Alternatively, `docker compose up histm` (CPU) or
+`docker compose up histm-gpu` builds and runs from source with the repository
+mounted.
+
+### Option B — Install locally
+
 ```bash
 git clone https://github.com/ZineddineBtc/histm.git
 cd histm
 pip install -e .
 ```
 
-### 2. Dependencies
-
-- Python ≥ 3.8
-- PyTorch ≥ 2.0
-- mamba-ssm
-
-You can install dependencies manually:
+This installs HiSTM with PyTorch only, which works on every platform. To add the
+fused CUDA kernels on Linux with an NVIDIA GPU:
 
 ```bash
-pip install torch mamba-ssm
+pip install -e ".[cuda]"
 ```
+
+Requirements: Python ≥ 3.8 and PyTorch ≥ 2.0.
+
+### CPU fallback
+
+`mamba-ssm`'s kernels require an NVIDIA GPU. When they are unavailable, HiSTM
+transparently uses `histm.MambaBlock`, a pure-PyTorch implementation of the same
+selective-scan recurrence. It is parameter-compatible, so checkpoints transfer in
+either direction, and it agrees with the CUDA kernels to within float32 rounding
+error (measured max absolute difference: 7e-09). It is one to two orders of
+magnitude slower, so it suits inspection and small-scale inference rather than
+training.
+
+```python
+import histm
+
+print(histm.mamba_backend())          # 'mamba-ssm-cuda' or 'pytorch-fallback'
+print(histm.cuda_mamba_import_error())  # why mamba-ssm was unavailable, if it was
+```
+
+Set `HISTM_FORCE_FALLBACK=1` to use the pure-PyTorch path even when the kernels
+are installed.
 
 ---
 
@@ -115,8 +167,8 @@ from histm import HiSTM
 B, T, H, W = 32, 6, 11, 11
 x = torch.randn(B, T, H, W)
 
-# Initialize model
-model = HiSTM(device='cuda' if torch.cuda.is_available() else 'cpu')
+# Initialize model (device defaults to cuda when available, else cpu)
+model = HiSTM()
 
 # Forward pass
 with torch.no_grad():
@@ -176,12 +228,14 @@ HiSTM builds upon:
 histm/
 ├── histm/
 │   ├── __init__.py          # Exports HiSTM
-│   ├── model.py             # Core HiSTM architecture
+│   ├── model.py             # Core HiSTM architecture and the CPU Mamba fallback
 │   ├── __version__.py
+├── docker/
+│   └── smoke_test.py        # Verifies the active backend and a forward pass
+├── Dockerfile               # cpu and cuda build targets
+├── docker-compose.yml
 ├── pyproject.toml
-├── README.md
-└── examples/
-    └── test_forward.py
+└── README.md
 ```
 
 ---
